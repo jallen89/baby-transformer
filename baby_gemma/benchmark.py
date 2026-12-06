@@ -137,6 +137,7 @@ class BenchmarkHarness:
             "Best Val Loss": round(best_val_loss, 4),
             "Final Val Loss": round(final_val_loss, 4),
             "Final PPL": round(val_ppl, 1),
+            "Training Steps": len(train_losses),
             "Steps/sec": round(self.total_steps / wall_time, 2),
             "Completion": self.generate_text(model, context),
         }
@@ -194,6 +195,8 @@ class BenchmarkHarness:
                 # A literal pipe would create an additional Markdown column.
                 value = value.replace("|", "¦")
             cleaned[key] = value
+        if cleaned.get("Training Steps") in (None, ""):
+            cleaned["Training Steps"] = "unknnown"
         return cleaned
 
     def summary(self, readme_path="../README.md"):
@@ -222,6 +225,9 @@ class BenchmarkHarness:
                 merged_results.append(result)
 
         df = pd.DataFrame(merged_results)
+        if "Completion" in df:
+            # Keep completion last so historical rows can be parsed on reread.
+            df["Completion"] = df.pop("Completion")
         md_table = df.to_markdown(index=False)
 
         print("\n" + "=" * 35 + " BENCHMARK LEADERBOARD " + "=" * 35)
